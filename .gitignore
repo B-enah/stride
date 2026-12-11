@@ -1,0 +1,21 @@
+# Dependencies
+node_modules
+
+# Build output and caches
+.next
+dist
+.turbo
+*.tsbuildinfo
+
+# Environment files (keep the example files)
+.env*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS and editor files
+.DS_Store
+.idea
