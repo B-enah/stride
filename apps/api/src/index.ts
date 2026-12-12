@@ -1,28 +1,37 @@
 import { APP_NAME } from "@stride/types";
+import cors from "cors";
+import express from "express";
 import { checkDbConnection } from "./db";
 
 const port = Number(process.env.PORT) || 4000;
+const webOrigin = process.env.WEB_ORIGIN || "http://localhost:3000";
 
-const server = Bun.serve({
-  port,
-  async fetch(req) {
-    const url = new URL(req.url);
+const app = express();
 
-    if (url.pathname === "/health") {
-      try {
-        await checkDbConnection();
-        return Response.json({ status: "ok", app: APP_NAME, db: "connected" });
-      } catch (error) {
-        console.error("Database health check failed:", error);
-        return Response.json(
-          { status: "error", app: APP_NAME, db: "disconnected" },
-          { status: 503 },
-        );
-      }
-    }
+app.use(
+  cors({
+    origin: webOrigin,
+    credentials: true,
+  }),
+);
+app.use(express.json());
 
-    return Response.json({ app: APP_NAME, message: `${APP_NAME} API running` });
-  },
+app.get("/health", async (_req, res) => {
+  try {
+    await checkDbConnection();
+    res.json({ status: "ok", app: APP_NAME, db: "connected" });
+  } catch (error) {
+    console.error("Database health check failed:", error);
+    res
+      .status(503)
+      .json({ status: "error", app: APP_NAME, db: "disconnected" });
+  }
 });
 
-console.log(`${APP_NAME} API listening on ${server.url}`);
+app.get("/", (_req, res) => {
+  res.json({ app: APP_NAME, message: `${APP_NAME} API running` });
+});
+
+app.listen(port, () => {
+  console.log(`${APP_NAME} API listening on http://localhost:${port}`);
+});
