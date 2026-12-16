@@ -50,8 +50,16 @@
   - Added Bruno requests in `bruno/topics/` (`create-topic`, `update-topic`, `delete-topic`; create saves `topicId`).
   - Verified `pnpm check-types` and `pnpm lint` pass; live checks with curl against two temporary users (deleted after): create returns `201` with trimmed title, position 1, `not_started`, `completedAt: null`, and appends positions 2 and 3; bad/extra create input returns `400`; unit list counts follow creates and status changes; `completed` sets `completedAt`, repeating it or editing only the title keeps the same value, returning to another status clears it, and moving between non-completed statuses keeps it empty; empty `PATCH` body, bad status, extra `position`, extra `completedAt` all return `400`; unit detail topics stay sorted by position; deleting a topic returns `204` and leaves no gap fill (next new topic gets max + 1, tested as position 4 after deleting position 2); user B gets `404` for user A's topics on patch/delete and for creating a topic in A's unit or a missing unit; unauthenticated create/patch/delete return `401`.
 
+- **Phase 7 (Frontend auth pages):** DONE.
+  - Added `apps/web/src/lib/api.ts` (`API_URL` from `NEXT_PUBLIC_API_URL`, `readErrorMessage`) and `apps/web/src/lib/auth.ts` (`signUp`, `signIn`) using `fetch` with `credentials: "include"` against `/api/auth/sign-up/email` and `/api/auth/sign-in/email`.
+  - Added `apps/web/src/app/signup/page.tsx`: display name, email and password fields; client checks (name required, email has `@`, password at least 8 characters); shows server error text; redirects to `/login` on success.
+  - Added `apps/web/src/app/login/page.tsx`: email and password fields; client checks; shows server error text; redirects to `/dashboard` on success.
+  - Added `apps/web/src/proxy.ts` (Next.js 16 name for middleware) with matcher `/dashboard/:path*`, `/units/:path*`, `/settings/:path*`. It forwards the request cookies to `GET /api/auth/get-session`; with no valid session it redirects to `/login`.
+  - Added minimal protected placeholder pages at `/dashboard`, `/units/[unitId]`, `/settings` (real screens are Phases 8–10) so route protection can be checked for every protected route.
+  - Verified `pnpm check-types`, `pnpm lint`, and `pnpm --filter web build` pass. Live checks with curl against dev servers: `/login` and `/signup` return `200`; `/dashboard`, `/units/abc`, `/settings` without a session return `307` to `/login`; a bogus session cookie also returns `307` to `/login`; after API sign-up and sign-in the protected routes return `200`; wrong password returns `401` with `Invalid email or password`. Browser form submit and client-side redirects were not clicked through (no browser available).
+
 ## Phase in progress
-- None (awaiting approval to begin **Phase 7: Frontend auth pages**).
+- None (awaiting approval to begin **Phase 8: Dashboard**).
 
 ## Decisions made
 - **Express 5 on Bun:** `apps/api/src/index.ts` uses `express@^5.3.0` with `cors` (`credentials: true`, `origin: WEB_ORIGIN`) and `express.json()` instead of `Bun.serve`.
@@ -75,11 +83,15 @@
 - **Topic update when status is unchanged:** If `PATCH` sends only a title, or sends the same `completed` status, the existing `completedAt` is kept and the rules of section 5.2 are applied to the resulting status. If the title, status, and `completedAt` would all stay the same, the update writes nothing, so `updatedAt` also stays the same.
 - **Topic join scoping:** The topic left join in the unit list and unit summary also filters by `topic.userId`, so counts only include the user's own topics.
 - **Topic position locking:** `createTopicForUser` runs in a transaction and locks the user's unit row (`FOR UPDATE`) before reading `max(position)`, so concurrent creates get distinct positions.
+- **Sign-up collects display name:** Better Auth requires `name` on sign-up, so the sign-up form collects a display name. Editing the display name on `/settings` stays open for Phase 10.
+- **Auth pages use `fetch`, not `better-auth` client:** The web app calls the Better Auth endpoints directly with `credentials: "include"`; the session cookie set by the API is readable by the web server (`proxy.ts`) on `localhost`.
+- **Route protection in `proxy.ts`:** Proxy validates the session with `GET /api/auth/get-session` (not only a cookie presence check) and redirects to `/login` on failure. Protected placeholder pages exist for `/dashboard`, `/units/[unitId]`, and `/settings`.
+- **No redirect for signed-in users on public pages:** `/login` and `/signup` stay reachable for signed-in users; the spec does not require redirecting them to `/dashboard`.
+- **Root `/` redirects to `/signup`:** Opening the web app root sends the user to the signup page.
+- **Next.js development indicator hidden:** `devIndicators: false` in `apps/web/next.config.ts` removes the Next.js logo badge from the dev pages. Error badges still appear when there is a problem.
 
 ## Open questions (for Phase 3+)
-- Root `/` route behavior (redirect authenticated users to `/dashboard`, unauthenticated to `/login`?).
 - Create/Edit Unit UI placement (dialog/modal vs. dedicated route).
 - Whether `Settings.currentYear` shares Unit's `1–10` upper bound.
 - Whether `code` and `description` normalize empty strings to `null` and can be cleared via `PATCH`.
 - Exact shape of `error.details` for `VALIDATION_ERROR`, invalid query-param handling on `GET /api/units`, and whether `GET /api/units/:unitId` / `PATCH /api/units/:unitId` include topic counts.
-- Whether sign-up collects display `name` and whether it is editable on `/settings`.

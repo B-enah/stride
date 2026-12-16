@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@stride/types"],
   cacheComponents: true,
   partialPrefetching: true,
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {
