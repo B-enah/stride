@@ -1,0 +1,19 @@
+meta {
+  name: Unauthorized Stride Route
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/settings
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns 401 UNAUTHORIZED", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body.error.code).to.equal("UNAUTHORIZED");
+    expect(res.body.error.message).to.be.a("string");
+  });
+}

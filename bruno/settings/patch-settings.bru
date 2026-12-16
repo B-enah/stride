@@ -1,0 +1,30 @@
+meta {
+  name: Update Settings
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/api/settings
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{webOrigin}}
+}
+
+body:json {
+  {
+    "currentYear": 2,
+    "currentSemester": 2
+  }
+}
+
+tests {
+  test("returns 200 with saved settings", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.currentYear).to.equal(2);
+    expect(res.body.currentSemester).to.equal(2);
+  });
+}

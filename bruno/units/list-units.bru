@@ -1,0 +1,18 @@
+meta {
+  name: List Units
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/units
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns 200 with an array", function () {
+    expect(res.status).to.equal(200);
+    expect(Array.isArray(res.body)).to.be.true;
+  });
+}

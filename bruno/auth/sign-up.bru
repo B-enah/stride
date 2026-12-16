@@ -1,0 +1,24 @@
+meta {
+  name: Sign Up
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/auth/sign-up/email
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{webOrigin}}
+}
+
+body:json {
+  {
+    "name": "{{userName}}",
+    "email": "{{userEmail}}",
+    "password": "{{userPassword}}"
+  }
+}
+

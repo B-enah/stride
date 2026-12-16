@@ -1,0 +1,19 @@
+meta {
+  name: Get Unit
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/units/{{unitId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns 200 with topics array", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.id).to.equal(bru.getVar("unitId"));
+    expect(Array.isArray(res.body.topics)).to.be.true;
+  });
+}

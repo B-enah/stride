@@ -1,0 +1,17 @@
+meta {
+  name: Delete Unit
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/units/{{unitId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

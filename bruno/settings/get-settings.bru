@@ -1,0 +1,19 @@
+meta {
+  name: Get Settings
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/settings
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns 200 with currentYear and currentSemester", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.currentYear).to.be.a("number");
+    expect(res.body.currentSemester).to.be.oneOf([1, 2]);
+  });
+}

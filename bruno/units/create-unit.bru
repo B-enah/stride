@@ -1,0 +1,40 @@
+meta {
+  name: Create Unit
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/units
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{webOrigin}}
+}
+
+body:json {
+  {
+    "title": "Real Analysis",
+    "code": "MATH201",
+    "description": "Limits, series and continuity",
+    "year": 2,
+    "semester": 1
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body.id) {
+    bru.setVar("unitId", res.body.id);
+  }
+}
+
+tests {
+  test("returns 201 with zero counts", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.totalTopics).to.equal(0);
+    expect(res.body.completedTopics).to.equal(0);
+    expect(res.body.id).to.be.a("string");
+  });
+}
