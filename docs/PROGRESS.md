@@ -58,8 +58,15 @@
   - Added minimal protected placeholder pages at `/dashboard`, `/units/[unitId]`, `/settings` (real screens are Phases 8–10) so route protection can be checked for every protected route.
   - Verified `pnpm check-types`, `pnpm lint`, and `pnpm --filter web build` pass. Live checks with curl against dev servers: `/login` and `/signup` return `200`; `/dashboard`, `/units/abc`, `/settings` without a session return `307` to `/login`; a bogus session cookie also returns `307` to `/login`; after API sign-up and sign-in the protected routes return `200`; wrong password returns `401` with `Invalid email or password`. Browser form submit and client-side redirects were not clicked through (no browser available).
 
+- **Phase 8 (Dashboard):** DONE.
+  - Added `apps/web/src/lib/api-client.ts`: the single typed API client for the web app. It reads `API_URL`, sends `credentials: "include"`, parses the standard error shape with `apiErrorResponseSchema` into `ApiClientError` (`code`, `message`, `status`, `details`), validates responses with the shared schemas (`settingsResponseSchema`, `unitResponseSchema.array()`), and handles network failures. Exports `getSettings` and `getUnits`.
+  - Replaced the placeholder `apps/web/src/app/dashboard/page.tsx` with the dashboard: header with the `Add unit` link, overall summary (total units, total topics, completed topics), groups under `Year N, Semester M` headings, group combined progress (sum of completed / sum of total topics; "No topics yet" when the group has no topics), unit cards with title, code if present, progress bar and "X of Y topics" (or "No topics yet" when the unit has zero topics), and a link from each card to `/units/[unitId]`.
+  - The current group from settings shows first and is expanded by default. Other groups follow in chronological order (year, then semester) and start collapsed. Each group header is a button with `aria-expanded` that toggles the group.
+  - Empty states: no units at all shows "No units yet" with a prompt to add the first unit; the current group with no units but other groups existing shows "No units in this semester yet." with an add prompt inside the group. Loading state and an error state with a "Try again" button are included.
+  - Verified `pnpm --filter web check-types`, `pnpm --filter web lint`, and `pnpm --filter web build` pass. Live checks with curl and a headless Firefox (WebDriver via Marionette) against temporary users (deleted after): unauthenticated `/dashboard` returns `307` to `/login`; authenticated `/dashboard` returns `200`; with settings `{2,1}` and units in years 1, 2 and 3, the summary showed 3 units, 3 topics, 2 completed, the current group "Year 2, Semester 1" showed first and expanded with `2 of 3 topics`, and "Year 1, Semester 2" came after it collapsed; expanding the other group showed its zero-topic unit with "No topics yet"; clicking a unit card opened `/units/<id>`; a user with no units saw "No units yet"; a user whose current group had no units but another group did saw "Year 1, Semester 1" expanded with the empty prompt and "Year 2, Semester 1" collapsed. The error state was not triggered live.
+
 ## Phase in progress
-- None (awaiting approval to begin **Phase 8: Dashboard**).
+- None (awaiting approval to begin **Phase 9: Unit detail**).
 
 ## Decisions made
 - **Express 5 on Bun:** `apps/api/src/index.ts` uses `express@^5.3.0` with `cors` (`credentials: true`, `origin: WEB_ORIGIN`) and `express.json()` instead of `Bun.serve`.
@@ -88,6 +95,10 @@
 - **Route protection in `proxy.ts`:** Proxy validates the session with `GET /api/auth/get-session` (not only a cookie presence check) and redirects to `/login` on failure. Protected placeholder pages exist for `/dashboard`, `/units/[unitId]`, and `/settings`.
 - **No redirect for signed-in users on public pages:** `/login` and `/signup` stay reachable for signed-in users; the spec does not require redirecting them to `/dashboard`.
 - **Root `/` redirects to `/signup`:** Opening the web app root sends the user to the signup page.
+- **Web API client:** `apps/web/src/lib/api-client.ts` is the single typed client for Stride server data. It uses the shared schemas from `@stride/types` for responses and errors, and does not import `zod` directly (it calls methods on the shared schemas).
+- **Dashboard fetches in the browser:** The dashboard is a client component. It fetches settings and units in parallel with `credentials: "include"` so the API receives the session cookie. Mutations and refresh after mutation arrive with Phases 9 and 10.
+- **Dashboard `Add unit` link:** The button and empty-state prompts link to `/units/new`. The create-unit screen is built in Phase 10, so this path currently opens the placeholder unit page. The dialog vs. dedicated route open question still applies.
+- **Dashboard current group:** The current group from settings is always shown, even when it has no units, so the empty prompt inside the current group can appear. Other groups only appear when they have units.
 - **Next.js development indicator hidden:** `devIndicators: false` in `apps/web/next.config.ts` removes the Next.js logo badge from the dev pages. Error badges still appear when there is a problem.
 
 ## Open questions (for Phase 3+)
